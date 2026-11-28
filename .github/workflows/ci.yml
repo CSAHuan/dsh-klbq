@@ -49,7 +49,7 @@ jobs:
           };
           mod.apply(ctx);
           const names = registered.map((d) => d.name).sort();
-          assert(names.join(',') === 'klbq_query,klbq_teammates', '工具应注册 klbq_query + klbq_teammates，实际: ' + names.join(','));
+          assert(names.join(',') === 'klbq_query,klbq_roles,klbq_teammates', '工具应注册 3 个，实际: ' + names.join(','));
           for (const def of registered) {
             assert(def.parameters.required.includes('nickname'), def.name + ': nickname 应为必填');
             assert(def.parameters.additionalProperties === false, def.name + ': 应禁止额外参数');
@@ -84,6 +84,15 @@ jobs:
             playerId: '3', nickname: 'C', teamedGames: 3, teamedWins: 2, teamedLosses: 1, teamedDraws: 0, teamedWinRate: 2 / 3,
           }] }, { width: 900, limit: 5 });
           assert(html.includes('组队胜率') && html.includes('id="__h"'), '卡片 HTML 应含标题与高度标记');
+
+          assert(typeof render.buildRolesHtml === 'function', 'buildRolesHtml 未导出');
+          assert(typeof render.COMMAND_HINTS === 'string' && render.COMMAND_HINTS.includes('/klbq2'), '指令提示应含 /klbq2');
+          const rolesHtml = render.buildRolesHtml({ player: { nickname: 'X' }, roles: [
+            { roleId: 128, name: '拉薇', count: 21, wins: 11, winRate: 0.5238, kd: 0.9885, avgDamage: 2160, maxKill: 8 },
+          ] }, { width: 900, limit: 5 });
+          assert(rolesHtml.includes('角色使用') && rolesHtml.includes('拉薇'), '角色卡应含标题与角色名');
+          assert(rolesHtml.includes('/klbq2'), '角色卡底部应带指令提示');
+          assert(html.includes('/klbq2'), '组队卡底部也应带指令提示');
 
           // ── QQ 机器人适配层（CI 没装 dsh-qqbot，直接测桥本身） ──
           const qqEntry = pathToFileURL(path.resolve(process.cwd(), 'lib/qqbot.js')).href;

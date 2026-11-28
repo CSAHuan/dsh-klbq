@@ -2,7 +2,7 @@
 
 卡拉彼丘（Strinova）战绩查询的 DSH 插件：按游戏昵称从 [dakanu.com](https://dakanu.com) 取数，
 渲染成长图（排位段位 / 总览 / 模式 / 角色 / 最近对局，以及组队胜率榜），
-并把工具 `klbq_query`、`klbq_teammates` 暴露给 agent。
+并把工具 `klbq_query`、`klbq_teammates`、`klbq_roles` 暴露给 agent。
 
 ## 提供的工具
 
@@ -59,6 +59,36 @@
 数据来自 `profile.teamUps` / `profile.rivals`，**和战绩卡共用同一次取数**，不额外发请求。
 `rival` 是顺带的：有些玩家没有敌对记录，此时会返回 `ok:false` 并说明原因。
 
+### `klbq_roles`（对应群里的 `/klbq2`）
+
+查「角色使用」：每个超弦体打了多少场、胜率、K/D、均伤、单场最高击杀。
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `nickname` | string（必填） | 游戏昵称或 UID |
+| `limit` | number | 榜单人数 1~30，默认 10 |
+
+```jsonc
+{
+  "ok": true,
+  "type": "roles",
+  "nickname": "老牧师iDreamsky",
+  "count": 8,
+  "totalGames": 49,
+  "roles": [
+    { "name": "拉薇", "games": 21, "wins": 11, "winRate": 0.5238, "kd": 0.9885, "avgDamage": 2160, "maxKill": 8 }
+  ],
+  "imagePath": "...\\dsh-klbq-cards\\老牧师iDreamsky-roles-1795842940549.png",
+  "imageBytes": 259241
+}
+```
+
+所有卡片底部都会印一行指令用法，方便群友照着查：
+
+```
+指令：/klbq 昵称 查战绩　·　/klbq1 昵称 查组队胜率　·　/klbq2 昵称 查角色使用
+```
+
 图片写到系统临时目录的 `dsh-klbq-cards/` 下。**工具不返回 base64**——
 一张 500KB 的 PNG 进上下文会非常浪费，所以「模型看摘要、人看图片」。
 
@@ -114,6 +144,7 @@ npm i dsh-klbq@sl       # 自建桥接 / SnowLuma
 ```
 /klbq 才知道左键能开枪
 /klbq1 才知道左键能开枪
+/klbq2 才知道左键能开枪
 ```
 
 图片会作为本轮交付物自动发回聊天。
@@ -147,6 +178,12 @@ npm i dsh-klbq@sl       # 自建桥接 / SnowLuma
 > 插件会自动跳过，不产生任何开销。检测要求**同一个 profile** 里既有本插件又有 `dsh-qqbot`，避免别的 profile 装了它导致误注入。
 
 ## 更新日志
+
+### 0.3.2 — 新增 /klbq2（角色使用）+ 卡片标注指令
+
+- 新增工具 `klbq_roles` / 卡片 `buildRolesHtml`：按场次列出角色，含胜率、K/D、均伤、单场最高击杀
+- 所有卡片底部统一印上指令用法（`/klbq` `·` `/klbq1` `·` `/klbq2`），方便群友照着查
+- 桥接侧同步支持 `/klbq2`
 
 ### 0.3.1 — 上游 5xx 容错
 
