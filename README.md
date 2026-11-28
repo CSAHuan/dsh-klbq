@@ -1,7 +1,8 @@
 # dsh-klbq
 
 卡拉彼丘（Strinova）战绩查询的 DSH 插件：按游戏昵称从 [dakanu.com](https://dakanu.com) 取数，
-渲染成一张长图（排位段位 / 总览 / 模式 / 角色 / 最近对局），并把工具 `klbq_query` 暴露给 agent。
+渲染成长图（排位段位 / 总览 / 模式 / 角色 / 最近对局，以及组队胜率榜），
+并把工具 `klbq_query`、`klbq_teammates` 暴露给 agent。
 
 ## 提供的工具
 
@@ -27,6 +28,36 @@
   "imageBytes": 413696
 }
 ```
+
+### `klbq_teammates`（对应群里的 `/klbq1`）
+
+查「组队胜率」：这名玩家和谁一起打过、各多少场、胜负平、对战胜率、最近一起赢过多久。
+
+| 参数 | 类型 | 说明 |
+|---|---|---|
+| `nickname` | string（必填） | 游戏昵称或 UID |
+| `limit` | number | 榜单人数 1~30，默认 10 |
+| `type` | `team` \| `rival` | `team`=组队胜率（默认），`rival`=敌对胜率（老遇到的对手） |
+
+```jsonc
+{
+  "ok": true,
+  "type": "team",
+  "nickname": "老牧师iDreamsky",
+  "currentRank": "束缚电子 IV",
+  "topRank": "无限超弦",
+  "count": 8,
+  "totalGames": 247,
+  "teammates": [
+    { "nickname": "克拉克洛博塔", "games": 77, "wins": 36, "losses": 38, "draws": 3, "winRate": 0.4675 }
+  ],
+  "imagePath": "...\\dsh-klbq-cards\\老牧师iDreamsky-team-1795840591705.png",
+  "imageBytes": 314976
+}
+```
+
+数据来自 `profile.teamUps` / `profile.rivals`，**和战绩卡共用同一次取数**，不额外发请求。
+`rival` 是顺带的：有些玩家没有敌对记录，此时会返回 `ok:false` 并说明原因。
 
 图片写到系统临时目录的 `dsh-klbq-cards/` 下。**工具不返回 base64**——
 一张 500KB 的 PNG 进上下文会非常浪费，所以「模型看摘要、人看图片」。
@@ -82,6 +113,7 @@ npm i dsh-klbq@sl       # 自建桥接 / SnowLuma
 
 ```
 /klbq 才知道左键能开枪
+/klbq1 才知道左键能开枪
 ```
 
 图片会作为本轮交付物自动发回聊天。
@@ -115,6 +147,16 @@ npm i dsh-klbq@sl       # 自建桥接 / SnowLuma
 > 插件会自动跳过，不产生任何开销。检测要求**同一个 profile** 里既有本插件又有 `dsh-qqbot`，避免别的 profile 装了它导致误注入。
 
 ## 更新日志
+
+### 0.3.0 — 新增 /klbq1（组队胜率）
+
+- 新增工具 `klbq_teammates`：组队胜率榜（和谁一起打过、场次、胜负平、对战胜率、最近一起赢过多久），
+  `type: 'rival'` 可切到敌对胜率
+- 新增卡片渲染 `buildTeamUpsHtml`：深色长图，前三名带奖牌色，胜率按区间着色（绿 / 蓝 / 橙 / 红）
+- 两个工具都同时提供 `execute` 与 `resolve`（dsh-tools 调 `execute`，老宿主调 `resolve`）
+- QQ 官方机器人适配新增 `/klbq1` 指令映射
+- 数据与战绩卡共用同一次取数，不额外请求 dakanu
+
 
 ### 0.2.0 — 适配 QQ 官方机器人
 

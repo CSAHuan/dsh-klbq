@@ -48,11 +48,42 @@ jobs:
             logger: { info() {}, warn() {} },
           };
           mod.apply(ctx);
-          const def = registered[0];
-          assert(def && def.name === 'klbq_query', '未注册 klbq_query');
-          assert(def.parameters.required.includes('nickname'), 'nickname 应为必填');
-          assert(def.parameters.additionalProperties === false, '应禁止额外参数');
-          assert(typeof def.resolve === 'function', 'resolve 不是函数');
+          const names = registered.map((d) => d.name).sort();
+          assert(names.join(',') === 'klbq_query,klbq_teammates', '工具应注册 klbq_query + klbq_teammates，实际: ' + names.join(','));
+          for (const def of registered) {
+            assert(def.parameters.required.includes('nickname'), def.name + ': nickname 应为必填');
+            assert(def.parameters.additionalProperties === false, def.name + ': 应禁止额外参数');
+            // dsh-tools 直接调 execute；老宿主用 resolve。两个都必须在。
+            assert(typeof def.execute === 'function', def.name + ': 缺 execute');
+            assert(typeof def.resolve === 'function', def.name + ': 缺 resolve');
+          }
+          const teammateDef = registered.find((d) => d.name === 'klbq_teammates');
+          assert(teammateDef.parameters.properties.type.enum.join(',') === 'team,rival', 'type 枚举应为 team,rival');
+
+          // ── 渲染层：组队胜率归一化（纯函数，不联网） ──
+          const renderEntry = pathToFileURL(path.resolve(process.cwd(), 'lib/render.js')).href;
+          const render = await import(renderEntry);
+          assert(typeof render.buildTeamUpsHtml === 'function', 'buildTeamUpsHtml 未导出');
+          assert(typeof render.normalizeRelations === 'function', 'normalizeRelations 未导出');
+
+          const team = render.normalizeRelations([{
+            playerId: '1', nickname: 'A', avatarId: 1,
+            teamedGames: 10, teamedWins: 6, teamedLosses: 4, teamedDraws: 0,
+            teamedWinRate: 0.6, lastWinAt: 1700000000,
+          }], 'team');
+          assert(team.length === 1 && team[0].games === 10 && team[0].wins === 6, '组队字段归一化失败');
+          assert(Math.abs(team[0].winRate - 0.6) < 1e-9, '组队胜率取值失败');
+
+          const rival = render.normalizeRelations([{
+            playerId: '2', nickname: 'B',
+            facedGames: 5, facedWins: 2, facedLosses: 3, facedDraws: 0, facedWinRate: 0.4,
+          }], 'rival');
+          assert(rival.length === 1 && rival[0].games === 5 && rival[0].type === 'rival', '敌对字段归一化失败');
+
+          const html = render.buildTeamUpsHtml({ player: { nickname: 'X' }, teamUps: [{
+            playerId: '3', nickname: 'C', teamedGames: 3, teamedWins: 2, teamedLosses: 1, teamedDraws: 0, teamedWinRate: 2 / 3,
+          }] }, { width: 900, limit: 5 });
+          assert(html.includes('组队胜率') && html.includes('id="__h"'), '卡片 HTML 应含标题与高度标记');
 
           // ── QQ 机器人适配层（CI 没装 dsh-qqbot，直接测桥本身） ──
           const qqEntry = pathToFileURL(path.resolve(process.cwd(), 'lib/qqbot.js')).href;
