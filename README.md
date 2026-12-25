@@ -1,6 +1,6 @@
 # dsh-klbq
 
-卡拉彼丘（Strinova）战绩查询的 DSH 插件：按游戏昵称从 [dakanu.com](https://dakanu.com) 取数，
+卡拉彼丘（Strinova）战绩查询的 DSH 插件：按游戏昵称从 [dakanu.cn](https://dakanu.cn) 取数，
 渲染成长图（排位段位 / 总览 / 模式 / 角色 / 最近对局，以及组队胜率榜），
 并把工具 `klbq_query`、`klbq_teammates`、`klbq_roles` 暴露给 agent。
 
@@ -122,11 +122,9 @@ npm i dsh-klbq@sl       # 自建桥接 / SnowLuma
 
 ## 两个实现要点（改代码前务必先读）
 
-1. **SNI 阻断**：本机直连 `https://dakanu.com` 会在 TLS 握手阶段被 RST
-   （ClientHello 带这个域名就被重置；不带 SNI 直连 IP 能拿到 301/200）。
-   因此请求统一「连 IP + `servername: ''` + `Host` 头」，并 `rejectUnauthorized: false`。
-   `servername` 必须是**空字符串**，写成 `undefined` 时 Node 会补成域名 → 必被重置。
-   这条通道只取公开战绩、不传凭据；**不要**用它传输密钥或隐私数据。
+1. **战绩刷新**：使用 `https://dakanu.cn` 和标准 HTTPS 证书校验。
+   读取 `/api/summoner/{id}/cache` 后向 `/refresh` 提交一次 POST，再用 GET 查询进度。
+   完成后重读快照，刷新失败时沿用已有数据。同一玩家的并发查询共用一个任务，结果缓存 90 秒。
 
 2. **两套段位体系**：排位是「至纯物质 / 升格分子 / 虚空原子 / 聚变质子 / 自由中子 /
    束缚电子 / 禁闭夸克 / 无限超弦 / 奇点」（按 `rank.segment` 号段）；
